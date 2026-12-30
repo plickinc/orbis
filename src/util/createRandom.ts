@@ -1,6 +1,10 @@
-/** A random number source: seeded (mulberry32) when a seed is given, Math.random otherwise. */
+/** A source of random numbers in [0, 1). */
 export type Random = () => number
 
+/**
+ * A random number source: seeded (mulberry32) when a seed is given, so the
+ * same seed draws the same globe; `Math.random` otherwise.
+ */
 export function createRandom(seed?: number): Random {
   if (seed === undefined) return Math.random
   let a = seed >>> 0

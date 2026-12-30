@@ -4,6 +4,7 @@ export type SharedUniforms = {
   u_extrusion: { value: number }
 }
 
+/** Fresh shared uniforms, at rest: clock at zero, nothing pressed. */
 export function createSharedUniforms(): SharedUniforms {
   return { u_time: { value: 0 }, u_extrusion: { value: 0 } }
 }

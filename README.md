@@ -1,0 +1,250 @@
+<img src="media/banner.gif" alt="orbis" width="100%">
+
+**A dotted WebGL globe that lights up real places.** One draw call, smooth on any screen, and every detail is a setting you can change while it runs.
+
+**[Try every setting live](https://plick.com/github/orbis)**
+
+```sh
+npm i github:plickinc/orbis three
+```
+
+## Quick start
+
+The canvas fills its parent, so give the parent a size.
+
+```html
+<div style="height: 600px"><canvas id="globe"></canvas></div>
+```
+
+```ts
+import { createGlobe } from '@plickinc/orbis'
+
+const globe = createGlobe(document.querySelector('canvas')!, {
+  spots: [
+    { id: 'austin', lat: 30.27, lon: -97.74 },
+    { id: 'london', lat: 51.51, lon: -0.13 },
+    { id: 'tokyo', lat: 35.68, lon: 139.69 },
+  ],
+  onSpotClick: (spot) => console.log(spot.id),
+})
+```
+
+## React
+
+```tsx
+import { OrbisGlobe } from '@plickinc/orbis/react'
+
+const spots = [
+  { id: 'austin', lat: 30.27, lon: -97.74, data: { name: 'Austin' } },
+  { id: 'london', lat: 51.51, lon: -0.13, data: { name: 'London' } },
+]
+
+export function Hero() {
+  return (
+    <div style={{ height: 600 }}>
+      <OrbisGlobe spots={spots} spinSpeed={6} renderCard={(spot) => <div className="card">{spot.data?.name}</div>} />
+    </div>
+  )
+}
+```
+
+Every setting is a prop. Change one and the globe updates in place; nothing remounts. Spots are compared by identity, so keep the array outside the component or in `useMemo`.
+
+| Prop | What it does |
+| --- | --- |
+| any setting | Every setting below, by the same name. |
+| `spots` | Places that can light up: `{ id, lat, lon, data? }`. |
+| `onSpotHover` `onSpotClick` | Called with the spot (and, for hover, where it is on screen). |
+| `renderCard` | Draws a card beside the hovered spot. It stays open while the pointer is on it. |
+| `cardWidth` | Card width in px, used to keep it on screen. Default `256`. |
+| `label` | Names the globe for screen readers. Without it the globe is treated as decoration. |
+| `className` `style` | For the wrapper, which fills its parent. |
+| `ref` | The running `Globe`, for `set()`, `step()` and friends. |
+
+The React entry ships with `'use client'`, so it drops straight into a Next.js App Router page. `react` and `react-dom` are optional peers: the core never imports them.
+
+## Change anything while it runs
+
+```ts
+globe.set({ dotSides: 6, dotColor: '#2b4a9a' }) // only the dots rebuild
+globe.set({ spots: nextSpots })                 // new places, same globe
+globe.config.zoom                               // the settings in effect now
+globe.destroy()                                 // stop and free the GPU
+```
+
+`set` takes any mix of settings, rebuilds only what they touch, and redraws even when `autoplay` is off. Out-of-range numbers are clamped and invalid values are skipped with a console warning, so a bad value never breaks the render.
+
+| Method | What it does |
+| --- | --- |
+| `set(changes)` | Change any settings, or the spots. |
+| `config` | The settings in effect right now (read only). |
+| `step(seconds)` | Advance by `seconds` and draw one frame. |
+| `holdHover(hold)` | Keep the current hover open, for example while the pointer is on your card. |
+| `destroy()` | Stop and free every GPU resource. |
+
+Also exported: `DEFAULT_CONFIG`, `PRESETS`, `CONFIG_SCHEMA`, plus `isLand(lat, lon)`, `snapToDot(lat, lon, density)` and `latLonToVector(lat, lon, radius)` for placing your own things on the globe.
+
+## Settings
+
+Sizes on the sphere are in globe units (its radius is 24), angles in degrees, durations in seconds.
+
+<!-- settings:start -->
+
+### Globe
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `showOcean` | `true` | Draw the sphere under the dots. Off, the dots float in space. |
+| `oceanColor` | `'#1a2744'` | Colour of the sphere, any CSS colour. |
+| `oceanOpacity` | `0.9` | 0 is see-through (the far side's dots show), 1 is solid. Range 0 to 1. |
+| `backgroundColor` | `null` | Fill behind the globe, any CSS colour. `null` leaves the canvas transparent, so the page shows through. |
+
+### Dots
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `dotsOn` | `'land'` | Where dots go: on the continents, on the sea, all over, or nowhere. |
+| `dotSides` | `5` | Corners on every dot: 3 is a triangle, 4 a diamond, 6 a hexagon, 32 a circle. Whole number, 3 to 64. Lit spots use the same shape. |
+| `dotRotation` | `0` | Turns every dot, in degrees. A 4-sided dot at 45 is a square. |
+| `dotSize` | `0.12` | Radius of a dot, in globe units (the globe's radius is 24). |
+| `dotDensity` | `1` | Dots per degree of latitude and longitude. 1 is about one dot per degree. Range 0.05 to 5; the dot count grows with the square of this. |
+| `dotColor` | `'#1f3b80'` | Colour of a dot at rest, any CSS colour. |
+| `dotHighlight` | `'#4a71d3'` | The colour dots twinkle toward, any CSS colour. |
+| `twinkleAmount` | `1` | How far toward `dotHighlight` dots twinkle: 0 never, 1 all the way. |
+| `twinkleSpeed` | `1.2` | How fast dots twinkle. At 1 each dot pulses once every π (about 3.1) seconds; 0 freezes them. |
+| `dotOpacity` | `1` | Opacity of the dots: 1 is solid, lower lets the ocean show through. Range 0 to 1. |
+
+### Spots
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `litSpots` | `6` | How many places are lit at once. 0 turns spots off. Whole number. |
+| `spotColor` | `'#ff533d'` | Colour of a lit spot, any CSS colour. |
+| `spotSize` | `0.16` | Radius of a lit spot, in globe units. A little bigger than `dotSize`, so it covers the dot beneath. |
+| `swapEvery` | `3.5` | Seconds between one lit spot handing off to another place. At least 0.1. |
+| `spotLift` | `0.15` | How far a lit spot stands out of the globe at rest, in globe units. |
+| `spotHoverLift` | `0.3` | How far a lit spot stands out while hovered, in globe units. |
+| `riseDuration` | `0.9` | Seconds a spot takes to rise out of the globe. Sinking takes 80% of this. |
+
+### Framing
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `zoom` | `1` | 1 fits the globe inside its container; above 1 it grows past the edges. Range 0.05 to 20. |
+| `offsetX` | `0` | Slides the globe right, as a share of the container's width. 0.5 puts its centre on the right edge. Range -1 to 1. |
+| `offsetY` | `0` | Slides the globe down, as a share of the container's height. 0.5 puts its centre on the bottom edge. Range -1 to 1. |
+| `centerOn` | `null` | Face this place at the start, in degrees. `null` faces the middle of the spots. |
+| `tilt` | `0` | Extra tilt toward the viewer at the start, in degrees. Range -90 to 90. |
+
+### Motion
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `spinSpeed` | `4.2` | Spin, in degrees per second. Negative turns the other way; 0 holds still. |
+| `draggable` | `true` | Let visitors drag to turn the globe. |
+| `dragTiltLimit` | `34` | How far up or down a drag may tip the globe, in degrees. Range 0 to 90. |
+| `pressDepth` | `1.2` | How far dots push out while the globe is pressed, in globe units. 0 turns it off. |
+
+### Interaction
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `minInteractiveWidth` | `768` | Below this viewport width, in px, hover and drag are off so the page scrolls freely. |
+| `hitRadius` | `16` | On-screen radius, in px, within which a spot counts as hovered. |
+| `hoverGrace` | `300` | Milliseconds a hover survives the pointer leaving its spot, so it can reach a card. |
+
+### Running
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `seed` | `null` | Same seed, same globe every time: twinkle phases and which places light up. `null` gives a fresh one on each load. |
+| `autoplay` | `true` | Render on its own. Set false to draw frames yourself with `globe.step()`. |
+| `maxPixelRatio` | `2` | Upper limit on device pixel ratio. Lower is faster on big retina screens. Range 0.25 to 4. |
+
+<!-- settings:end -->
+
+## Presets
+
+Ready-made looks that set only a few settings each, so they stack and anything can still be overridden.
+
+```ts
+import { createGlobe, PRESETS } from '@plickinc/orbis'
+
+createGlobe(canvas, { ...PRESETS.floating, ...PRESETS.round, dotColor: '#ffffff' })
+globe.set(PRESETS.still)
+```
+
+| Preset | Look |
+| --- | --- |
+| `minimal` | The dotted globe with no lit spots, no twinkle and no press. |
+| `sphere` | Just the ball: no dots and no spots. |
+| `floating` | The dots with no sphere under them, hanging in space. |
+| `still` | Nothing moves on its own. Good for `prefers-reduced-motion`. |
+| `fine` | Twice the dots at half the size. |
+| `round` | Round dots. |
+| `square` | Square dots. |
+
+## Build your own settings panel
+
+`CONFIG_SCHEMA` describes every setting: its kind (`number`, `color`, `boolean`, `choice`, `place`), its group, its limits and a sensible slider range. Loop over it to draw a control for each one and pass changes to `globe.set()`.
+
+```ts
+import { CONFIG_SCHEMA, type ConfigKey } from '@plickinc/orbis'
+
+for (const [key, setting] of Object.entries(CONFIG_SCHEMA)) {
+  if (setting.kind !== 'number') continue
+  const input = Object.assign(document.createElement('input'), { type: 'range' })
+  ;[input.min, input.max, input.step] = setting.slider.map(String)
+  input.value = String(globe.config[key as ConfigKey])
+  input.oninput = () => globe.set({ [key]: input.valueAsNumber })
+  panel.append(input)
+}
+```
+
+## Recipes
+
+**Just a globe.** No dots, no spots, nothing else. Same as `PRESETS.sphere`.
+
+```ts
+createGlobe(canvas, { dotsOn: 'none', litSpots: 0 })
+```
+
+**Hexagon dots.**
+
+```ts
+createGlobe(canvas, { dotSides: 6, dotSize: 0.14 })
+```
+
+**Off-centre hero.** Slide the globe right and let it run off the edge, leaving room for a headline.
+
+```ts
+createGlobe(canvas, { offsetX: 0.3, zoom: 1.4 })
+```
+
+**Recording frames.** Turn off the loop and draw each frame yourself. The same `seed` gives the same globe every time.
+
+```ts
+const globe = createGlobe(canvas, { autoplay: false, seed: 7 })
+const frames: string[] = []
+for (let i = 0; i < 240; i++) {
+  globe.step(1 / 60)
+  frames.push(canvas.toDataURL())
+}
+```
+
+## Performance
+
+- **One draw call** for the whole dot field: every dot is one mesh and one shader.
+- **Pauses off screen.** The loop runs only while the canvas is visible, so a globe you scrolled past costs nothing.
+- **Time-based motion.** Spin and twinkle run on seconds, not frames, so they look the same at 60 Hz and 120 Hz.
+- **No garbage per frame.** Vectors and arrays are reused, so there are no GC pauses.
+- **Capped pixel ratio.** `maxPixelRatio` keeps big retina screens fast.
+- **Scroll friendly.** Below `minInteractiveWidth`, hover and drag turn off so phones scroll past freely.
+
+## Browser support
+
+Any browser with WebGL 2: current Chrome, Edge and Firefox, and Safari 15 or later on macOS and iOS. `three` (0.160 or later) is a peer dependency, so your app keeps one copy.
+
+## License
+
+MIT © 2026 Plick, Inc.

@@ -20,12 +20,13 @@ export interface LayerContext<T = unknown> {
 }
 
 /**
- * One part of the globe. `apply` gets the settings that just changed and
- * rebuilds or updates only what depends on them. It is also called once with
- * every setting, on creation.
+ * One part of the globe. Its settings arrive through `apply`, all of them on creation.
  */
 export interface Layer {
+  /** Rebuilds or updates only what depends on the settings that just changed. Called once with every setting on creation. */
   apply(changes: Changes): void
+  /** Advances by `dt` seconds, once a frame. */
   update(dt: number, elapsed: number): void
+  /** Removes its meshes and frees their GPU resources. */
   dispose(): void
 }

@@ -1,122 +1,121 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { createPortal } from 'react-dom'
+import {
+  forwardRef,
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ForwardedRef,
+  type ReactNode,
+  type RefAttributes,
+} from 'react'
 import { createGlobe } from '../createGlobe'
-import type { GlobeConfig } from '../config/GlobeConfig'
-import type { Globe, GlobeOptions, GlobeSpot, ScreenPoint } from '../types'
+import type { Globe, GlobeOptions, GlobeSettings, GlobeSpot, ScreenPoint } from '../types'
+import { diffSettings } from './diffSettings'
+import { SpotCard } from './SpotCard'
 
 export interface OrbisGlobeProps<T> extends GlobeOptions<T> {
   /**
    * Draw a card for the hovered spot. It opens beside the spot, above every
-   * other layer, and stays open while the pointer is on it.
+   * other layer, and stays open while the pointer is on it. Escape closes it.
    */
   renderCard?: (spot: GlobeSpot<T>) => ReactNode
   /** Card width in px, used to keep it on screen. Default 256. */
   cardWidth?: number
+  /** What screen readers call the globe. The default explains the arrow keys. */
+  label?: string
   className?: string
-  /** The globe, once it exists, for `step()` and friends. */
-  onReady?: (globe: Globe<T>) => void
+  /** Merged over the default `width: 100%; height: 100%`. */
+  style?: CSSProperties
 }
 
-/**
- * The globe as a React component. It fills its parent, so give the parent a
- * size. Change any prop and the globe updates in place; nothing remounts.
- */
-export function OrbisGlobe<T>({ renderCard, cardWidth = 256, className, onReady, onSpotHover, onSpotClick, spots, ...settings }: OrbisGlobeProps<T>) {
-  const canvasRef = useRef<HTMLCanvasElement>(null)
-  const globeRef = useRef<Globe<T> | null>(null)
-  const handlers = useRef({ onSpotHover, onSpotClick, onReady })
-  handlers.current = { onSpotHover, onSpotClick, onReady }
-  const initial = useRef({ ...settings, spots })
-  const [hovered, setHovered] = useState<{ spot: GlobeSpot<T>; at: ScreenPoint } | null>(null)
+/** The component's type: generic over the spots' `data`, with a `ref` to the `Globe`. */
+export type OrbisGlobeComponent = <T = unknown>(props: OrbisGlobeProps<T> & RefAttributes<Globe<T>>) => ReactNode
 
+interface Hover<T> {
+  spot: GlobeSpot<T>
+  at: ScreenPoint
+}
+
+const FILL: CSSProperties = { width: '100%', height: '100%' }
+// Styled before the globe exists too, so server-rendered HTML does not shift.
+const CANVAS_STYLE: CSSProperties = { display: 'block', width: '100%', height: '100%' }
+
+function OrbisGlobeRender<T>(props: OrbisGlobeProps<T>, ref: ForwardedRef<Globe<T>>): ReactNode {
+  const { renderCard, cardWidth = 256, label, className, style, onSpotHover, onSpotClick, ...settings } = props
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const [globe, setGlobe] = useState<Globe<T> | null>(null)
+  const [hover, setHover] = useState<Hover<T> | null>(null)
+  // Read by effects and events, so a new inline callback never rebuilds the globe.
+  const latest = useRef({ settings, onSpotHover, onSpotClick })
+  // What the globe holds, so each render sends only what differs.
+  const applied = useRef<GlobeSettings<T>>({})
+
+  useEffect(() => {
+    latest.current = { settings, onSpotHover, onSpotClick }
+  })
+
+  // The globe only joins the tab order when something listens, so it is rebuilt
+  // if that changes. StrictMode mounts twice; the first globe is destroyed cleanly.
+  const listensToHover = !!(onSpotHover || renderCard)
+  const listensToClick = !!onSpotClick
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
-    const globe = createGlobe<T>(canvas, {
-      ...initial.current,
-      onSpotHover: (spot, at) => {
-        setHovered(spot && at ? { spot, at } : null)
-        handlers.current.onSpotHover?.(spot, at)
-      },
-      onSpotClick: (spot) => handlers.current.onSpotClick?.(spot),
+    applied.current = latest.current.settings
+    const created = createGlobe<T>(canvas, {
+      ...applied.current,
+      onSpotHover: listensToHover
+        ? (spot, at) => {
+            setHover(spot && at ? { spot, at } : null)
+            latest.current.onSpotHover?.(spot, at)
+          }
+        : undefined,
+      onSpotClick: listensToClick ? (spot) => latest.current.onSpotClick?.(spot) : undefined,
     })
-    globeRef.current = globe
-    handlers.current.onReady?.(globe)
+    setGlobe(created)
     return () => {
-      globe.destroy()
-      globeRef.current = null
+      created.destroy()
+      setGlobe(null)
+      setHover(null)
     }
-  }, [])
+  }, [listensToHover, listensToClick])
 
-  // Settings: compared by value, so an inline object doesn't rebuild every render.
-  const settingsKey = JSON.stringify(settings)
+  // Every render: changed props reach the globe in place, nothing remounts.
   useEffect(() => {
-    globeRef.current?.set(JSON.parse(settingsKey) as Partial<GlobeConfig>)
-  }, [settingsKey])
+    if (!globe) return
+    const patch = diffSettings(applied.current, settings)
+    applied.current = settings
+    if (patch) globe.set(patch)
+  })
 
-  // Spots: compared by identity; memoise the array to keep the lit spots steady.
-  const firstSpots = useRef(true)
-  useEffect(() => {
-    if (firstSpots.current) {
-      firstSpots.current = false
-      return
-    }
-    globeRef.current?.set({ spots: spots ?? [] })
-  }, [spots])
+  useImperativeHandle<Globe<T> | null, Globe<T> | null>(ref, () => globe, [globe])
+
+  const holdCard = useCallback(() => globe?.holdHover(true), [globe])
+  const releaseCard = useCallback(() => globe?.holdHover(false), [globe])
+  const dismissCard = useCallback(() => {
+    setHover(null)
+    globe?.holdHover(false)
+  }, [globe])
 
   return (
-    <div className={className} style={{ position: 'relative', width: '100%', height: '100%' }}>
-      <canvas ref={canvasRef} style={{ display: 'block', width: '100%', height: '100%' }} />
-      {hovered && renderCard && (
-        <SpotCard
-          at={hovered.at}
-          width={cardWidth}
-          onEnter={() => globeRef.current?.holdHover(true)}
-          onLeave={() => globeRef.current?.holdHover(false)}
-        >
-          {renderCard(hovered.spot)}
+    <div className={className} style={style ? { ...FILL, ...style } : FILL}>
+      <canvas ref={canvasRef} style={CANVAS_STYLE} aria-label={label} />
+      {hover && renderCard && (
+        <SpotCard at={hover.at} width={cardWidth} onEnter={holdCard} onLeave={releaseCard} onDismiss={dismissCard}>
+          {renderCard(hover.spot)}
         </SpotCard>
       )}
     </div>
   )
 }
 
-const GAP = 14
-
 /**
- * Portalled to <body> and fixed, so no parent clips it. Opens above the spot,
- * or below it when the spot is in the top half of the screen.
+ * The globe as a React component. It fills its parent, so give the parent a
+ * size. Change any prop and the globe updates in place; nothing remounts.
+ * Pass a `ref` to get the `Globe` itself, for `step()` and friends.
+ *
+ * Spots are compared by identity: memoise the array so the lit spots stay put.
  */
-function SpotCard({
-  at,
-  width,
-  onEnter,
-  onLeave,
-  children,
-}: {
-  at: ScreenPoint
-  width: number
-  onEnter: () => void
-  onLeave: () => void
-  children: ReactNode
-}) {
-  const left = Math.min(Math.max(at.x - width / 2, 12), window.innerWidth - width - 12)
-  const below = at.y < window.innerHeight / 2
-  return createPortal(
-    <div
-      onPointerEnter={onEnter}
-      onPointerLeave={onLeave}
-      style={{
-        position: 'fixed',
-        zIndex: 10001,
-        left,
-        width,
-        // Padding, not margin: crossing the gap from spot to card never leaves the card.
-        ...(below ? { top: at.y, paddingTop: GAP } : { bottom: window.innerHeight - at.y, paddingBottom: GAP }),
-      }}
-    >
-      {children}
-    </div>,
-    document.body,
-  )
-}
+export const OrbisGlobe: OrbisGlobeComponent = forwardRef(OrbisGlobeRender) as OrbisGlobeComponent

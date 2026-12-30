@@ -10,22 +10,24 @@ export type SpotUniforms = {
 
 export type SpotMaterial = ShaderMaterial & { uniforms: SpotUniforms }
 
+// A hidden spot collapses to a point outside the clip volume, so it costs no
+// fragments and the fragment shader needs no discard (which can turn off
+// early depth testing).
 const vertexShader = /* glsl */ `
   uniform float u_lift;
   uniform float u_extrusion;
+  uniform float u_visible;
   void main() {
     vec3 p = position + normalize(position) * (u_lift + u_extrusion * 1.3);
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+    gl_Position = u_visible < 0.5 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * modelViewMatrix * vec4(p, 1.0);
   }
 `
 
 // Opaque on purpose: a blended spot would pick up the dot beneath it.
 const fragmentShader = /* glsl */ `
   precision mediump float;
-  uniform float u_visible;
   uniform vec3 u_color;
   void main() {
-    if (u_visible < 0.5) discard;
     gl_FragColor = vec4(u_color, 1.0);
   }
 `

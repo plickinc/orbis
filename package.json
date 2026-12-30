@@ -1,7 +1,7 @@
 {
   "name": "@plickinc/orbis",
   "version": "0.1.0",
-  "description": "A dotted WebGL globe that lights up real places. One draw call, a tiny dependency footprint, and an optional React component.",
+  "description": "A dotted WebGL globe that lights up real places. One draw call, a tiny footprint, and an optional React component.",
   "license": "MIT",
   "author": "Plick, Inc.",
   "homepage": "https://plick.com/github/orbis",
@@ -9,37 +9,53 @@
     "type": "git",
     "url": "git+https://github.com/plickinc/orbis.git"
   },
+  "bugs": {
+    "url": "https://github.com/plickinc/orbis/issues"
+  },
   "keywords": [
     "globe",
+    "earth",
+    "world",
+    "map",
+    "dots",
+    "dotted-globe",
     "three",
     "threejs",
     "webgl",
-    "map",
-    "react",
     "hero",
-    "dots"
+    "react",
+    "nextjs",
+    "typescript"
   ],
   "type": "module",
   "sideEffects": false,
   "files": [
     "dist"
   ],
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
+      "default": "./dist/index.js"
     },
     "./react": {
       "types": "./dist/react/index.d.ts",
-      "import": "./dist/react/index.js"
-    }
+      "default": "./dist/react/index.js"
+    },
+    "./package.json": "./package.json"
   },
   "scripts": {
     "dev": "vite demo",
     "build": "tsup",
     "typecheck": "tsc --noEmit",
+    "check": "npm run typecheck && npm run build",
+    "lint:package": "npx --yes publint && npx --yes @arethetypeswrong/cli --pack . --profile esm-only",
     "banner": "node scripts/render-banner.mjs",
     "prepare": "tsup"
+  },
+  "engines": {
+    "node": ">=18"
   },
   "peerDependencies": {
     "react": ">=18",
@@ -65,5 +81,8 @@
     "tsup": "^8.3.0",
     "typescript": "^5.7.0",
     "vite": "^6.0.0"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

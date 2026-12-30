@@ -17,9 +17,18 @@ export class OceanLayer implements Layer {
     const { material } = this.mesh
     if (touches(changes, 'showOcean')) this.mesh.visible = config.showOcean
     if (touches(changes, 'oceanColor')) material.color.set(config.oceanColor)
-    if (touches(changes, 'oceanOpacity')) material.opacity = config.oceanOpacity
+    if (touches(changes, 'oceanOpacity')) {
+      material.opacity = config.oceanOpacity
+      // A solid ocean can skip blending; recompile only when that flips.
+      const transparent = config.oceanOpacity < 1
+      if (material.transparent !== transparent) {
+        material.transparent = transparent
+        material.needsUpdate = true
+      }
+    }
   }
 
+  /** The ocean does not move on its own. */
   update(): void {}
 
   dispose(): void {

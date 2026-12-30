@@ -1,95 +1,230 @@
-/** Where land dots are drawn. */
+import type { LatLon } from '../types'
+
+/** Where the dot field is drawn: on land, on the sea, all over, or nowhere (just the globe). */
 export type DotPlacement = 'land' | 'ocean' | 'everywhere' | 'none'
 
 /**
  * Every setting orbis has. Pass any of them to `createGlobe`, or change any of
  * them later with `globe.set()`, and the globe redraws only what changed.
+ *
+ * Out-of-range numbers are clamped and wrong types are ignored with a console
+ * warning, so a bad value never breaks the render. `CONFIG_SCHEMA` lists the
+ * limits.
  */
 export interface GlobeConfig {
-  // ---- globe ----------------------------------------------------------------
-  /** Draw the sphere under the dots. Off, the dots float in space. */
+  // globe
+
+  /**
+   * Draw the sphere under the dots. Off, the dots float in space.
+   * @default true
+   */
   showOcean: boolean
+  /**
+   * Colour of the sphere, any CSS colour.
+   * @default '#1a2744'
+   */
   oceanColor: string
-  /** 0 is see-through (the far side's dots show), 1 is solid. */
+  /**
+   * 0 is see-through (the far side's dots show), 1 is solid. Range 0 to 1.
+   * @default 0.9
+   */
   oceanOpacity: number
-  /** Fill behind the globe. `null` leaves the canvas transparent. */
+  /**
+   * Fill behind the globe, any CSS colour. `null` leaves the canvas transparent,
+   * so the page shows through.
+   * @default null
+   */
   backgroundColor: string | null
 
-  // ---- dots -----------------------------------------------------------------
-  /** Where dots go: on the continents, on the sea, all over, or nowhere (just a globe). */
+  // dots
+
+  /**
+   * Where dots go: on the continents, on the sea, all over, or nowhere.
+   * @default 'land'
+   */
   dotsOn: DotPlacement
-  /** Corners on every dot: 3 is a triangle, 4 a diamond, 6 a hexagon, 32 a circle. */
+  /**
+   * Corners on every dot: 3 is a triangle, 4 a diamond, 6 a hexagon, 32 a circle.
+   * Whole number, 3 to 64. Lit spots use the same shape.
+   * @default 5
+   */
   dotSides: number
-  /** Turns every dot, in degrees. A 4-sided dot at 45 is a square. */
+  /**
+   * Turns every dot, in degrees. A 4-sided dot at 45 is a square.
+   * @default 0
+   */
   dotRotation: number
-  /** Radius of a dot, in globe units (the globe's radius is 24). */
+  /**
+   * Radius of a dot, in globe units (the globe's radius is 24).
+   * @default 0.12
+   */
   dotSize: number
-  /** Dots per degree of latitude and longitude. 1 is about one dot per degree. */
+  /**
+   * Dots per degree of latitude and longitude. 1 is about one dot per degree.
+   * Range 0.05 to 5; the dot count grows with the square of this.
+   * @default 1
+   */
   dotDensity: number
+  /**
+   * Colour of a dot at rest, any CSS colour.
+   * @default '#1f3b80'
+   */
   dotColor: string
-  /** Dots twinkle toward this colour. */
+  /**
+   * The colour dots twinkle toward, any CSS colour.
+   * @default '#4a71d3'
+   */
   dotHighlight: string
-  /** How far toward `dotHighlight` they twinkle: 0 never, 1 all the way. */
+  /**
+   * How far toward `dotHighlight` dots twinkle: 0 never, 1 all the way.
+   * @default 1
+   */
   twinkleAmount: number
-  /** How fast they twinkle. */
+  /**
+   * How fast dots twinkle. At 1 each dot pulses once every π (about 3.1) seconds; 0 freezes them.
+   * @default 1.2
+   */
   twinkleSpeed: number
-  /** 1 is solid. Lower lets the ocean show through. */
+  /**
+   * Opacity of the dots: 1 is solid, lower lets the ocean show through. Range 0 to 1.
+   * @default 1
+   */
   dotOpacity: number
 
-  // ---- spots ------------------------------------------------------------------
-  /** How many places are lit at once. 0 turns spots off. */
+  // spots
+
+  /**
+   * How many places are lit at once. 0 turns spots off. Whole number.
+   * @default 6
+   */
   litSpots: number
+  /**
+   * Colour of a lit spot, any CSS colour.
+   * @default '#ff533d'
+   */
   spotColor: string
-  /** Radius of a lit spot. A little bigger than `dotSize`, so it covers the dot beneath. */
+  /**
+   * Radius of a lit spot, in globe units. A little bigger than `dotSize`, so it
+   * covers the dot beneath.
+   * @default 0.16
+   */
   spotSize: number
-  /** Seconds between one lit spot handing off to another place. */
+  /**
+   * Seconds between one lit spot handing off to another place. At least 0.1.
+   * @default 3.5
+   */
   swapEvery: number
-  /** How far a lit spot stands out of the globe at rest, and while hovered. */
+  /**
+   * How far a lit spot stands out of the globe at rest, in globe units.
+   * @default 0.15
+   */
   spotLift: number
+  /**
+   * How far a lit spot stands out while hovered, in globe units.
+   * @default 0.3
+   */
   spotHoverLift: number
-  /** Seconds a spot takes to rise out of the globe. */
+  /**
+   * Seconds a spot takes to rise out of the globe. Sinking takes 80% of this.
+   * @default 0.9
+   */
   riseDuration: number
 
-  // ---- framing ----------------------------------------------------------------
-  /** 1 fits the globe inside its container; above 1 it grows past the edges. */
+  // framing
+
+  /**
+   * 1 fits the globe inside its container; above 1 it grows past the edges.
+   * Range 0.05 to 20.
+   * @default 1
+   */
   zoom: number
-  /** Slide the globe sideways, as a share of the container's width (-0.5 to 0.5). */
+  /**
+   * Slides the globe right, as a share of the container's width. 0.5 puts its
+   * centre on the right edge. Range -1 to 1.
+   * @default 0
+   */
   offsetX: number
-  /** Slide the globe down, as a share of the container's height (-0.5 to 0.5). */
+  /**
+   * Slides the globe down, as a share of the container's height. 0.5 puts its
+   * centre on the bottom edge. Range -1 to 1.
+   * @default 0
+   */
   offsetY: number
-  /** Face this place at the start. `null` faces the middle of the spots. */
-  centerOn: { lat: number; lon: number } | null
-  /** Extra tilt toward the viewer at the start, in degrees. */
+  /**
+   * Face this place at the start, in degrees. `null` faces the middle of the spots.
+   * @default null
+   */
+  centerOn: LatLon | null
+  /**
+   * Extra tilt toward the viewer at the start, in degrees. Range -90 to 90.
+   * @default 0
+   */
   tilt: number
 
-  // ---- motion -----------------------------------------------------------------
-  /** Spin in degrees per second. Negative turns the other way; 0 holds still. */
+  // motion
+
+  /**
+   * Spin, in degrees per second. Negative turns the other way; 0 holds still.
+   * @default 4.2
+   */
   spinSpeed: number
-  /** Let visitors drag to turn the globe. */
+  /**
+   * Let visitors drag to turn the globe.
+   * @default true
+   */
   draggable: boolean
-  /** How far up or down a drag may tip the globe, in degrees. */
+  /**
+   * How far up or down a drag may tip the globe, in degrees. Range 0 to 90.
+   * @default 34
+   */
   dragTiltLimit: number
-  /** How far dots push out while the globe is pressed. 0 turns it off. */
+  /**
+   * How far dots push out while the globe is pressed, in globe units. 0 turns it off.
+   * @default 1.2
+   */
   pressDepth: number
 
-  // ---- interaction ------------------------------------------------------------
-  /** Below this viewport width, hover and drag are off so the page scrolls freely. */
+  // interaction
+
+  /**
+   * Below this viewport width, in px, hover and drag are off so the page scrolls freely.
+   * @default 768
+   */
   minInteractiveWidth: number
-  /** On-screen radius, in px, within which a spot counts as hovered. */
+  /**
+   * On-screen radius, in px, within which a spot counts as hovered.
+   * @default 16
+   */
   hitRadius: number
-  /** Milliseconds a hover survives the pointer leaving its spot, so it can reach a card. */
+  /**
+   * Milliseconds a hover survives the pointer leaving its spot, so it can reach a card.
+   * @default 300
+   */
   hoverGrace: number
 
-  // ---- running ----------------------------------------------------------------
-  /** Same seed, same globe every time. Unset gives a fresh one on each load. */
+  // running
+
+  /**
+   * Same seed, same globe every time: twinkle phases and which places light up.
+   * `null` gives a fresh one on each load.
+   * @default null
+   */
   seed: number | null
-  /** Render on its own. Set false to draw frames yourself with `globe.step()`. */
+  /**
+   * Render on its own. Set false to draw frames yourself with `globe.step()`.
+   * @default true
+   */
   autoplay: boolean
-  /** Upper limit on device pixel ratio. Lower is faster on big retina screens. */
+  /**
+   * Upper limit on device pixel ratio. Lower is faster on big retina screens.
+   * Range 0.25 to 4.
+   * @default 2
+   */
   maxPixelRatio: number
 }
 
-export const DEFAULT_CONFIG: Readonly<GlobeConfig> = {
+/** The value of every setting when none is given. Frozen; copy it to change it. */
+export const DEFAULT_CONFIG: Readonly<GlobeConfig> = Object.freeze({
   showOcean: true,
   oceanColor: '#1a2744',
   oceanOpacity: 0.9,
@@ -132,4 +267,4 @@ export const DEFAULT_CONFIG: Readonly<GlobeConfig> = {
   seed: null,
   autoplay: true,
   maxPixelRatio: 2,
-}
+})
