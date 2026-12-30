@@ -1,0 +1,47 @@
+:root {
+  color-scheme: dark;
+  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  background: #0f1628;
+  color: #fff;
+}
+body {
+  margin: 0;
+}
+main {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 48px 24px;
+}
+header h1 {
+  margin: 0 0 8px;
+  font-size: 40px;
+  letter-spacing: -0.02em;
+}
+header p {
+  margin: 0 0 12px;
+  color: #c3c9d6;
+}
+header a {
+  color: #fff;
+}
+.stage {
+  height: min(80vh, 760px);
+}
+.card {
+  position: fixed;
+  z-index: 10;
+  width: 220px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: #fffefb;
+  box-shadow: 0 12px 32px rgb(15 22 40 / 0.16), 0 2px 6px rgb(15 22 40 / 0.08);
+  pointer-events: none;
+}
+.card strong {
+  display: block;
+  margin-bottom: 4px;
+}
+.card span {
+  color: #4b5568;
+  font-size: 14px;
+}
