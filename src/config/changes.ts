@@ -1,4 +1,4 @@
-import { DEFAULT_CONFIG, type GlobeConfig } from './config'
+import { DEFAULT_CONFIG, type GlobeConfig } from './GlobeConfig'
 
 export type ConfigKey = keyof GlobeConfig
 /** The settings that changed in one `set()` call. */

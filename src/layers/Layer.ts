@@ -1,10 +1,10 @@
 import type { Group } from 'three'
-import type { GlobeConfig } from '../config/config'
+import type { GlobeConfig } from '../config/GlobeConfig'
 import type { Changes } from '../config/changes'
-import type { SharedUniforms } from '../shaders/uniforms'
+import type { SharedUniforms } from '../shaders/SharedUniforms'
 import type { GlobeSpot } from '../types'
-import type { Random } from '../util/random'
-import type { Tweens } from '../util/tween'
+import type { Random } from '../util/createRandom'
+import type { Tweens } from '../util/Tweens'
 
 /** What every layer can see: the live settings and the pieces they share. */
 export interface LayerContext<T = unknown> {

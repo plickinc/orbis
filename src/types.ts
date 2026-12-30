@@ -1,4 +1,4 @@
-import type { GlobeConfig } from './config/config'
+import type { GlobeConfig } from './config/GlobeConfig'
 
 /** A place on the globe that can light up. */
 export interface GlobeSpot<T = unknown> {

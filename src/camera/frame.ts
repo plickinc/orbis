@@ -1,5 +1,5 @@
 import type { PerspectiveCamera, WebGLRenderer } from 'three'
-import type { GlobeConfig } from '../config/config'
+import type { GlobeConfig } from '../config/GlobeConfig'
 import { DOT_RADIUS } from '../geo/coordinates'
 
 export const FOV = 30

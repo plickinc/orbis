@@ -1,8 +1,8 @@
 import { BufferGeometry, Float32BufferAttribute, Vector3 } from 'three'
-import type { DotPlacement } from '../config/config'
+import type { DotPlacement } from '../config/GlobeConfig'
 import { DOT_RADIUS, dotsInRing, latLonToVector, ringLatitudes } from '../geo/coordinates'
 import { isLand } from '../geo/isLand'
-import type { Random } from '../util/random'
+import type { Random } from '../util/createRandom'
 
 export interface DotShape {
   sides: number

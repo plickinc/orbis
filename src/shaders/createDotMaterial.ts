@@ -1,5 +1,5 @@
 import { Color, DoubleSide, ShaderMaterial } from 'three'
-import type { SharedUniforms } from './uniforms'
+import type { SharedUniforms } from './SharedUniforms'
 
 export type DotUniforms = SharedUniforms & {
   u_color: { value: Color }

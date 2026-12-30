@@ -1,5 +1,5 @@
 export { createGlobe } from './createGlobe'
-export { DEFAULT_CONFIG, type DotPlacement, type GlobeConfig } from './config/config'
+export { DEFAULT_CONFIG, type DotPlacement, type GlobeConfig } from './config/GlobeConfig'
 export { isLand } from './geo/isLand'
 export { latLonToVector, snapToDot } from './geo/coordinates'
 export type { Globe, GlobeEvents, GlobeOptions, GlobeSpot, ScreenPoint } from './types'

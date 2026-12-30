@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { createGlobe } from '../createGlobe'
-import type { GlobeConfig } from '../config/config'
+import type { GlobeConfig } from '../config/GlobeConfig'
 import type { Globe, GlobeOptions, GlobeSpot, ScreenPoint } from '../types'
 
 export interface OrbisGlobeProps<T> extends GlobeOptions<T> {

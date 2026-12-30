@@ -1,9 +1,9 @@
 import { Mesh, type BufferGeometry } from 'three'
 import { touches, type Changes } from '../config/changes'
 import { dotFieldGeometry } from '../geometry/dots'
-import { createDotMaterial, type DotMaterial } from '../shaders/dotMaterial'
-import { exactColor } from '../util/color'
-import type { Layer, LayerContext } from './layer'
+import { createDotMaterial, type DotMaterial } from '../shaders/createDotMaterial'
+import { exactColor } from '../util/exactColor'
+import type { Layer, LayerContext } from './Layer'
 
 /** The dot field: land, sea, both or none, as one mesh and one draw call. */
 export class DotLayer implements Layer {

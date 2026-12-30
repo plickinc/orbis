@@ -1,10 +1,10 @@
 import { Raycaster, Vector2, type Mesh, type PerspectiveCamera } from 'three'
-import type { GlobeConfig } from '../config/config'
+import type { GlobeConfig } from '../config/GlobeConfig'
 import { DOT_RADIUS } from '../geo/coordinates'
-import type { LitSpot, SpotLayer } from '../layers/spots'
-import type { SharedUniforms } from '../shaders/uniforms'
+import type { LitSpot, SpotLayer } from '../layers/SpotLayer'
+import type { SharedUniforms } from '../shaders/SharedUniforms'
 import type { GlobeEvents } from '../types'
-import { easeInOut, easeOut, type Tweens } from '../util/tween'
+import { easeInOut, easeOut, type Tweens } from '../util/Tweens'
 
 /** A pointer that moves less than this between down and up is a click. */
 const CLICK_SLOP_PX = 6

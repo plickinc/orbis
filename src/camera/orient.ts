@@ -1,5 +1,5 @@
 import { Vector3, type Camera, type Group } from 'three'
-import type { GlobeConfig } from '../config/config'
+import type { GlobeConfig } from '../config/GlobeConfig'
 import { latLonToVector } from '../geo/coordinates'
 import type { GlobeSpot } from '../types'
 

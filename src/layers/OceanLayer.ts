@@ -1,7 +1,7 @@
 import { Mesh, MeshStandardMaterial, SphereGeometry } from 'three'
 import { touches, type Changes } from '../config/changes'
 import { OCEAN_RADIUS } from '../geo/coordinates'
-import type { Layer, LayerContext } from './layer'
+import type { Layer, LayerContext } from './Layer'
 
 /** The sphere under the dots. */
 export class OceanLayer implements Layer {

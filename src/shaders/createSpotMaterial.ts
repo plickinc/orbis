@@ -1,5 +1,5 @@
 import { Color, DoubleSide, ShaderMaterial } from 'three'
-import type { SharedUniforms } from './uniforms'
+import type { SharedUniforms } from './SharedUniforms'
 
 export type SpotUniforms = {
   u_lift: { value: number }

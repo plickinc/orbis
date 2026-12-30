@@ -1,6 +1,6 @@
 import type { PerspectiveCamera } from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import type { GlobeConfig } from '../config/config'
+import type { GlobeConfig } from '../config/GlobeConfig'
 
 /** Drag to turn, no pan or zoom, with a gentle glide. */
 export function createControls(camera: PerspectiveCamera, canvas: HTMLCanvasElement): OrbitControls {

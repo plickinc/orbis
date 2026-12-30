@@ -2,11 +2,11 @@ import { BufferGeometry, Mesh, Vector3, type Camera } from 'three'
 import { touches, type Changes } from '../config/changes'
 import { DOT_RADIUS, dotKey, latLonToVector, snapToDot } from '../geo/coordinates'
 import { dotGeometry } from '../geometry/dots'
-import { createSpotMaterial, type SpotMaterial } from '../shaders/spotMaterial'
+import { createSpotMaterial, type SpotMaterial } from '../shaders/createSpotMaterial'
 import type { GlobeSpot, ScreenPoint } from '../types'
-import { exactColor } from '../util/color'
-import { easeIn } from '../util/tween'
-import type { Layer, LayerContext } from './layer'
+import { exactColor } from '../util/exactColor'
+import { easeIn } from '../util/Tweens'
+import type { Layer, LayerContext } from './Layer'
 
 /** Below the shell, hidden by the ocean, where a spot waits before rising. */
 const SINK = -0.45
