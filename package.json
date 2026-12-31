@@ -48,11 +48,15 @@
   "scripts": {
     "dev": "vite demo",
     "build": "tsup",
-    "typecheck": "tsc --noEmit",
-    "check": "npm run typecheck && npm run build",
+    "typecheck": "tsc --noEmit && tsc -p tests --noEmit",
+    "check": "npm run typecheck && npm run test:unit && npm run build",
     "lint:package": "npx --yes publint && npx --yes @arethetypeswrong/cli --pack . --profile esm-only",
     "prepare": "tsup",
-    "docs": "node scripts/settings-table.mjs"
+    "docs": "node scripts/settings-table.mjs",
+    "test": "vitest run",
+    "test:unit": "vitest run tests/unit",
+    "test:browser": "vitest run --config tests/browser/vitest.config.ts",
+    "bench": "vitest bench --run --reporter=verbose"
   },
   "engines": {
     "node": ">=18"
@@ -71,6 +75,7 @@
     }
   },
   "devDependencies": {
+    "@types/node": "^22.20.8",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "@types/three": "^0.181.0",
@@ -80,7 +85,8 @@
     "three": "^0.181.0",
     "tsup": "^8.3.0",
     "typescript": "^5.7.0",
-    "vite": "^6.0.0"
+    "vite": "^6.0.0",
+    "vitest": "^5.1.2"
   },
   "publishConfig": {
     "access": "public"

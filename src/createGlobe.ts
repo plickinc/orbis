@@ -15,7 +15,7 @@ import { createRandom } from './util/createRandom'
 import { Tweens } from './util/Tweens'
 
 /** What changes for visitors who ask for reduced motion: no spin, no twinkle, no hand-offs, spots appear without rising. */
-const STILL: Partial<GlobeConfig> = { spinSpeed: 0, twinkleSpeed: 0, swapEvery: Infinity, riseDuration: 0 }
+const STILL: Partial<GlobeConfig> = { spinSpeed: 0, twinkleSpeed: 0, swapEvery: 1e9, riseDuration: 0 }
 
 /** Longest step the loop takes, in seconds, so a stalled tab resumes without a jump. */
 const MAX_STEP = 0.1
@@ -47,7 +47,6 @@ export function createGlobe<T = unknown>(canvas: HTMLCanvasElement, options: Glo
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
   let places: readonly GlobeSpot<T>[] = initialPlaces
   let random = createRandom(live.seed ?? undefined)
-  let elapsed = 0
   let destroyed = false
 
   const scene = new Scene()
@@ -110,9 +109,9 @@ export function createGlobe<T = unknown>(canvas: HTMLCanvasElement, options: Glo
   const controlState = { interactive: false, holding: false }
   const step = (dt: number) => {
     if (destroyed) return
-    elapsed += dt
     ctx.tweens.update(dt)
-    for (const layer of layers) layer.update?.(dt)
+    // Indexed, not for...of: an iterator would allocate every frame until V8 fully optimises the loop.
+    for (let i = 0; i < layers.length; i++) layers[i].update?.(dt)
     pointer.update()
     controlState.interactive = pointer.interactive
     // Hold still while a spot is hovered, so it can be clicked.

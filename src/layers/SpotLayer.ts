@@ -104,7 +104,9 @@ export class SpotLayer<T> implements Layer {
 
   update(dt: number): void {
     this.elapsed += dt
-    for (const spot of this.spots) {
+    // Indexed, not for...of, so the frame loop allocates no iterator.
+    for (let i = 0; i < this.spots.length; i++) {
+      const spot = this.spots[i]
       if (this.elapsed >= spot.nextSwap) this.swap(spot)
       // A hidden spot costs no draw call at all.
       spot.mesh.visible = spot.mesh.material.uniforms.u_visible.value >= 0.5

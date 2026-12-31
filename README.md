@@ -284,12 +284,22 @@ for (let i = 0; i < 240; i++) {
 - **One draw call** for the whole dot field: every dot is one mesh and one shader.
 - **Pauses off screen.** The loop runs only while the canvas is visible, so a globe you scrolled past costs nothing.
 - **Time-based motion.** Spin and twinkle run on seconds, not frames, so they look the same at 60 Hz and 120 Hz.
-- **No garbage per frame.** Vectors and arrays are reused, so there are no GC pauses.
+- **Almost no garbage per frame.** Vectors and arrays are reused: orbis itself allocates about 24 bytes a frame, and a test keeps it under 40.
 - **Only what changed rebuilds.** Colours, opacity, twinkle and depth are uniform writes; dot shape reshapes in place; only placement and density rebuild the field.
 - **Hidden spots cost nothing.** A spot that is not lit is not drawn at all.
 - **Capped pixel ratio.** `maxPixelRatio` keeps big retina screens fast.
 - **Scroll friendly.** Vertical swipes always scroll the page, and below `minInteractiveWidth` hover and drag turn off entirely.
 - **Calm by default.** With `respectReducedMotion` on, visitors who ask their system for less motion get a still globe.
+
+## Testing
+
+```sh
+npm test               # unit tests and performance budgets, about 1 s
+npm run bench          # the same work as plain numbers, no budgets
+npm run test:browser   # real Chromium: frame times, set() costs, memory and leaks
+```
+
+The browser suite draws real frames through Playwright, on Metal on macOS and SwiftShader elsewhere (`ORBIS_GL=swiftshader` forces it). It checks frame and `set()` budgets, that a reshape costs a fraction of a rebuild, how much orbis allocates per frame, and that 100 create and destroy cycles leave no WebGL buffers or programs behind. On an M4 Pro a default frame takes about 0.26 ms to draw, 0.015 ms of it in JavaScript. [tests/README.md](tests/README.md) has the details.
 
 ## Browser support
 
