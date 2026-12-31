@@ -216,7 +216,7 @@ export interface GlobeConfig {
   // interaction
 
   /**
-   * Below this viewport width, in px, hover and drag are off so the page scrolls freely.
+   * Below this viewport width, in px, hover, tap-to-hover and drag are off. 0 lets phones turn the globe and tap spots; vertical swipes scroll the page either way.
    * @default 768
    */
   minInteractiveWidth: number

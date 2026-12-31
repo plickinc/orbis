@@ -154,7 +154,7 @@ Sizes on the sphere are in globe units (its radius is 24), angles in degrees, du
 
 | Setting | Default | What it does |
 | --- | --- | --- |
-| `minInteractiveWidth` | `768` | Below this viewport width, in px, hover and drag are off so the page scrolls freely. |
+| `minInteractiveWidth` | `768` | Below this viewport width, in px, hover, tap-to-hover and drag are off. 0 lets phones turn the globe and tap spots; vertical swipes scroll the page either way. |
 | `hitRadius` | `16` | On-screen radius, in px, within which a spot counts as hovered. |
 | `hoverGrace` | `300` | Milliseconds a hover survives the pointer leaving its spot, so it can reach a card. |
 
@@ -288,7 +288,7 @@ for (let i = 0; i < 240; i++) {
 - **Only what changed rebuilds.** Colours, opacity, twinkle and depth are uniform writes; dot shape reshapes in place; only placement and density rebuild the field.
 - **Hidden spots cost nothing.** A spot that is not lit is not drawn at all.
 - **Capped pixel ratio.** `maxPixelRatio` keeps big retina screens fast.
-- **Scroll friendly.** Vertical swipes always scroll the page, and below `minInteractiveWidth` hover and drag turn off entirely.
+- **Touch friendly.** Sideways swipes turn the globe, vertical swipes always scroll the page, and a tap on a lit spot works like a hover. Below `minInteractiveWidth` hover and drag turn off entirely; set it to `0` to keep them on phones.
 - **Calm by default.** With `respectReducedMotion` on, visitors who ask their system for less motion get a still globe.
 
 ## Testing

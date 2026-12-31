@@ -37,7 +37,9 @@ interface Press {
  *   reports it; leaving starts a `hoverGrace` period so the pointer can reach
  *   a card drawn for it. Pressing bare globe pushes the dots out until release.
  * - Every pointer, touch included: a click or tap on a spot reports a click.
- *   Touch does nothing else, so phones still scroll.
+ * - Touch has no hover, so a tap stands in for it: a tap on a lit spot lifts
+ *   and reports it, a tap anywhere else or a drag lets go. Sideways swipes turn
+ *   the globe and vertical ones always scroll the page.
  * - Keyboard: with a hover or click handler, the canvas joins the tab order.
  *   Arrow keys move the hover between the spots in view, Enter or Space
  *   clicks, Escape lets go. A `tabindex`, `role` or `aria-label` already on
@@ -275,11 +277,17 @@ export class PointerInput<T> {
   }
 
   private readonly onMove = (event: PointerEvent): void => {
-    if (event.pointerId === this.press?.pointerId && this.movedSincePress(event)) this.dragging = true
+    if (event.pointerId === this.press?.pointerId && this.movedSincePress(event)) {
+      this.dragging = true
+      // A finger turning the globe slides the tapped spot away from its card.
+      if (event.pointerType === 'touch' && this.hovered) this.endHover()
+    }
     this.queueMove(event)
   }
 
-  private readonly onLeave = (): void => {
+  private readonly onLeave = (event: PointerEvent): void => {
+    // A finger "leaves" after every tap; a tapped spot stays until the next tap or drag.
+    if (event.pointerType === 'touch') return
     this.move.queued = false
     this.setCursor('')
     this.scheduleEnd()
@@ -308,6 +316,10 @@ export class PointerInput<T> {
     this.queueMove(event)
     if (!isClick) return
     const spot = this.spotAt(event.clientX, event.clientY)
+    if (event.pointerType === 'touch' && this.interactive) {
+      if (spot?.place) this.startHover(spot)
+      else this.endHover()
+    }
     if (spot?.place) this.deps.events.onSpotClick?.(spot.place)
   }
 
