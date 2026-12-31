@@ -1,4 +1,4 @@
-<img src="media/banner.avif" alt="orbis: a dotted globe that turns and changes colour" width="100%">
+<img src="media/banner.png" alt="orbis: a dotted globe that lights up real places" width="100%">
 
 **A dotted WebGL globe that lights up real places.** One draw call, smooth on any screen, and every detail is a setting you can change while it runs.
 
