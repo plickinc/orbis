@@ -1,4 +1,4 @@
-<img src="media/banner.gif" alt="orbis" width="100%">
+<img src="media/banner.avif" alt="orbis: a dotted globe that turns and changes colour" width="100%">
 
 **A dotted WebGL globe that lights up real places.** One draw call, smooth on any screen, and every detail is a setting you can change while it runs.
 
@@ -76,13 +76,13 @@ globe.destroy()                                 // stop and free the GPU
 
 | Method | What it does |
 | --- | --- |
-| `set(changes)` | Change any settings, or the spots. |
+| `set(changes)` | Change any settings, the spots or the callbacks. |
 | `config` | The settings in effect right now (read only). |
 | `step(seconds)` | Advance by `seconds` and draw one frame. |
 | `holdHover(hold)` | Keep the current hover open, for example while the pointer is on your card. |
 | `destroy()` | Stop and free every GPU resource. |
 
-Also exported: `DEFAULT_CONFIG`, `PRESETS`, `CONFIG_SCHEMA`, plus `isLand(lat, lon)`, `snapToDot(lat, lon, density)` and `latLonToVector(lat, lon, radius)` for placing your own things on the globe.
+Also exported: `DEFAULT_CONFIG`, `THEMES`, `PRESETS`, `CONFIG_SCHEMA`, plus `isLand(lat, lon)`, `snapToDot(lat, lon, density)` and `latLonToVector(lat, lon, radius)` for placing your own things on the globe.
 
 ## Settings
 
@@ -97,6 +97,7 @@ Sizes on the sphere are in globe units (its radius is 24), angles in degrees, du
 | `showOcean` | `true` | Draw the sphere under the dots. Off, the dots float in space. |
 | `oceanColor` | `'#1a2744'` | Colour of the sphere, any CSS colour. |
 | `oceanOpacity` | `0.9` | 0 is see-through (the far side's dots show), 1 is solid. Range 0 to 1. |
+| `oceanShading` | `0.35` | How much the ocean darkens toward its edge, for depth. The middle of the globe is always exactly `oceanColor`; 0 is flat. Range 0 to 1. |
 | `backgroundColor` | `null` | Fill behind the globe, any CSS colour. `null` leaves the canvas transparent, so the page shows through. |
 
 ### Dots
@@ -112,6 +113,10 @@ Sizes on the sphere are in globe units (its radius is 24), angles in degrees, du
 | `dotHighlight` | `'#4a71d3'` | The colour dots twinkle toward, any CSS colour. |
 | `twinkleAmount` | `1` | How far toward `dotHighlight` dots twinkle: 0 never, 1 all the way. |
 | `twinkleSpeed` | `1.2` | How fast dots twinkle. At 1 each dot pulses once every π (about 3.1) seconds; 0 freezes them. |
+| `twinkleLift` | `0` | How far a dot rises off the globe as it twinkles, in globe units (the globe's radius is 24). 0 keeps dots on the surface. Range 0 to 3. |
+| `twinkleGrow` | `0` | How much a dot swells as it twinkles: 1 doubles it at its brightest. Range 0 to 2. |
+| `dotLift` | `0` | How high every dot floats above the globe, in globe units. Range 0 to 4. |
+| `dotScatter` | `0` | Gives each dot its own random height, up to this many globe units, for a terrain look. Range 0 to 4. |
 | `dotOpacity` | `1` | Opacity of the dots: 1 is solid, lower lets the ocean show through. Range 0 to 1. |
 
 ### Spots
@@ -159,13 +164,43 @@ Sizes on the sphere are in globe units (its radius is 24), angles in degrees, du
 | --- | --- | --- |
 | `seed` | `null` | Same seed, same globe every time: twinkle phases and which places light up. `null` gives a fresh one on each load. |
 | `autoplay` | `true` | Render on its own. Set false to draw frames yourself with `globe.step()`. |
+| `respectReducedMotion` | `true` | Hold still (no spin, twinkle or hand-offs) when the visitor's system asks for reduced motion. Only applies while `autoplay` is on. |
 | `maxPixelRatio` | `2` | Upper limit on device pixel ratio. Lower is faster on big retina screens. Range 0.25 to 4. |
 
 <!-- settings:end -->
 
+## Themes
+
+Thirteen colour themes. Each sets the background, ocean, dots and spots as one palette, so switching with `set()` replaces the last theme completely.
+
+```ts
+import { createGlobe, THEMES } from '@plickinc/orbis'
+
+const globe = createGlobe(canvas, { ...THEMES.frost })
+globe.set(THEMES.terminal)
+```
+
+| Theme | Look |
+| --- | --- |
+| `plick` | The plick.com globe: deep navy, blue dots, orange spots. |
+| `paper` | Warm paper white with ink dots. |
+| `mint` | Soft mint with deep teal dots. |
+| `sky` | Pale sky with cobalt dots. |
+| `frost` | Arctic slate and ice blue. |
+| `solar` | Deep teal with hexagon dots and amber spots. |
+| `rose` | Dusky violet with rose dots and gold spots. |
+| `synthwave` | Neon violet on a see-through indigo globe, white spots. |
+| `deepSea` | The map inside out: glowing cyan seas, dark continents. |
+| `sunset` | Coral and gold on deep plum, white spots. |
+| `sequin` | Gold sequins on navy velvet, crimson spots. |
+| `glass` | No sphere: fine silver dots hang in space. |
+| `terminal` | Phosphor green square pixels on black. |
+
+The ocean always shows exactly the colour you give it in the middle of the globe; `oceanShading` only darkens the edge, and 0 makes it flat.
+
 ## Presets
 
-Ready-made looks that set only a few settings each, so they stack and anything can still be overridden.
+Ready-made shapes that set only a few settings each, so they stack and anything can still be overridden.
 
 ```ts
 import { createGlobe, PRESETS } from '@plickinc/orbis'
@@ -215,6 +250,18 @@ createGlobe(canvas, { dotsOn: 'none', litSpots: 0 })
 createGlobe(canvas, { dotSides: 6, dotSize: 0.14 })
 ```
 
+**Terrain.** Give every dot its own height, and let dots rise as they twinkle.
+
+```ts
+createGlobe(canvas, { dotScatter: 1.5, twinkleLift: 0.6 })
+```
+
+**Breathing dots.** Dots swell as they twinkle.
+
+```ts
+createGlobe(canvas, { twinkleGrow: 0.8, twinkleSpeed: 0.8 })
+```
+
 **Off-centre hero.** Slide the globe right and let it run off the edge, leaving room for a headline.
 
 ```ts
@@ -238,8 +285,11 @@ for (let i = 0; i < 240; i++) {
 - **Pauses off screen.** The loop runs only while the canvas is visible, so a globe you scrolled past costs nothing.
 - **Time-based motion.** Spin and twinkle run on seconds, not frames, so they look the same at 60 Hz and 120 Hz.
 - **No garbage per frame.** Vectors and arrays are reused, so there are no GC pauses.
+- **Only what changed rebuilds.** Colours, opacity, twinkle and depth are uniform writes; dot shape reshapes in place; only placement and density rebuild the field.
+- **Hidden spots cost nothing.** A spot that is not lit is not drawn at all.
 - **Capped pixel ratio.** `maxPixelRatio` keeps big retina screens fast.
-- **Scroll friendly.** Below `minInteractiveWidth`, hover and drag turn off so phones scroll past freely.
+- **Scroll friendly.** Vertical swipes always scroll the page, and below `minInteractiveWidth` hover and drag turn off entirely.
+- **Calm by default.** With `respectReducedMotion` on, visitors who ask their system for less motion get a still globe.
 
 ## Browser support
 

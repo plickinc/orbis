@@ -16,7 +16,7 @@ export interface LayerContext<T = unknown> {
   /** Current random source; replaced when `seed` changes. */
   random(): Random
   /** Current places that can light up. */
-  places(): GlobeSpot<T>[]
+  places(): readonly GlobeSpot<T>[]
 }
 
 /**
@@ -25,8 +25,8 @@ export interface LayerContext<T = unknown> {
 export interface Layer {
   /** Rebuilds or updates only what depends on the settings that just changed. Called once with every setting on creation. */
   apply(changes: Changes): void
-  /** Advances by `dt` seconds, once a frame. */
-  update(dt: number, elapsed: number): void
+  /** Advances by `dt` seconds, once a frame. Layers with nothing to animate leave it out. */
+  update?(dt: number): void
   /** Removes its meshes and frees their GPU resources. */
   dispose(): void
 }

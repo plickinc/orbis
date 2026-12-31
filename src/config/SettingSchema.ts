@@ -64,6 +64,7 @@ export const CONFIG_SCHEMA: { readonly [K in keyof GlobeConfig]: SettingSchema }
   showOcean: { kind: 'boolean', group: 'globe' },
   oceanColor: { kind: 'color', group: 'globe' },
   oceanOpacity: number('globe', [0, 1, 0.01], { min: 0, max: 1 }),
+  oceanShading: number('globe', [0, 1, 0.01], { min: 0, max: 1 }),
   backgroundColor: { kind: 'color', group: 'globe', nullable: true },
 
   dotsOn: { kind: 'choice', group: 'dots', options: ['land', 'ocean', 'everywhere', 'none'] satisfies DotPlacement[] },
@@ -77,6 +78,10 @@ export const CONFIG_SCHEMA: { readonly [K in keyof GlobeConfig]: SettingSchema }
   dotHighlight: { kind: 'color', group: 'dots' },
   twinkleAmount: number('dots', [0, 1, 0.01], { min: 0, max: 1 }),
   twinkleSpeed: number('dots', [0, 5, 0.1]),
+  twinkleLift: number('dots', [0, 3, 0.05], { min: 0, max: 3 }),
+  twinkleGrow: number('dots', [0, 2, 0.05], { min: 0, max: 2 }),
+  dotLift: number('dots', [0, 4, 0.05], { min: 0, max: 4 }),
+  dotScatter: number('dots', [0, 4, 0.05], { min: 0, max: 4 }),
   dotOpacity: number('dots', [0, 1, 0.01], { min: 0, max: 1 }),
 
   litSpots: number('spots', [0, 30, 1], { min: 0, integer: true }),
@@ -106,5 +111,6 @@ export const CONFIG_SCHEMA: { readonly [K in keyof GlobeConfig]: SettingSchema }
 
   seed: number('running', [0, 1000, 1], { nullable: true }),
   autoplay: { kind: 'boolean', group: 'running' },
+  respectReducedMotion: { kind: 'boolean', group: 'running' },
   maxPixelRatio: number('running', [0.5, 3, 0.25], { min: 0.25, max: 4 }),
 })

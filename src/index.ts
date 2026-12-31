@@ -1,6 +1,7 @@
 export { createGlobe } from './createGlobe'
 export { DEFAULT_CONFIG, type DotPlacement, type GlobeConfig } from './config/GlobeConfig'
 export { PRESETS, type PresetName } from './config/presets'
+export { THEMES, type ThemeName } from './config/themes'
 export {
   CONFIG_SCHEMA,
   type BooleanSetting,

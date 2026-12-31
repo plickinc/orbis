@@ -33,6 +33,11 @@ export function updateControls(controls: OrbitControls, config: GlobeConfig, sta
   controls.minPolarAngle = Math.PI / 2 - limit
   controls.maxPolarAngle = Math.PI / 2 + limit
   controls.enableRotate = config.draggable && state.interactive
+  // OrbitControls sets touch-action: none, which traps a phone's scroll on the
+  // canvas. Vertical swipes always belong to the page.
+  const touchAction = controls.enableRotate ? 'pan-y' : 'auto'
+  const style = controls.domElement?.style
+  if (style && style.touchAction !== touchAction) style.touchAction = touchAction
   // OrbitControls counts autoRotateSpeed in turns per minute.
   controls.autoRotateSpeed = config.spinSpeed / 6
   controls.autoRotate = config.spinSpeed !== 0 && !state.holding

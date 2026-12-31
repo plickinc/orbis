@@ -20,5 +20,5 @@
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true
   },
-  "include": ["src", "demo", "media", "tsup.config.ts"]
+  "include": ["src", "demo", "tsup.config.ts"]
 }

@@ -4,3 +4,7 @@ site
 *.tgz
 *.log
 .DS_Store
+
+# Marketing graphics: sources and render tooling stay local; only media/ outputs are committed.
+.graphics/
+.scratch/

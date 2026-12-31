@@ -46,7 +46,7 @@ export interface GlobeEvents<T = unknown> {
  */
 export interface GlobeSettings<T = unknown> extends Partial<GlobeConfig> {
   /** Places that can light up. Replacing them relights the globe and turns it to face them. */
-  spots?: GlobeSpot<T>[]
+  spots?: readonly GlobeSpot<T>[]
 }
 
 /** What `createGlobe` takes: any settings, the spots, and the callbacks. */
@@ -55,11 +55,11 @@ export interface GlobeOptions<T = unknown> extends GlobeSettings<T>, GlobeEvents
 /** A running globe, returned by `createGlobe`. */
 export interface Globe<T = unknown> {
   /**
-   * Change any settings, or the spots, while it runs. Only what changed is
-   * rebuilt. Numbers are clamped to their limits and invalid values are
-   * ignored with a warning.
+   * Change any settings, the spots or the callbacks while it runs. Only what
+   * changed is rebuilt. Numbers are clamped to their limits and invalid values
+   * are ignored with a warning.
    */
-  set(settings: GlobeSettings<T>): void
+  set(settings: GlobeOptions<T>): void
   /** The settings in effect right now, after clamping. Read-only: change them with `set()`. */
   readonly config: Readonly<GlobeConfig>
   /** Advance by `seconds` and draw one frame. For `autoplay: false`, recordings and tests. */

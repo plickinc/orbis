@@ -1,21 +1,18 @@
-import { Group, HemisphereLight, PerspectiveCamera, PointLight, Scene, WebGLRenderer } from 'three'
+import { Group, PerspectiveCamera, Scene, WebGLRenderer } from 'three'
 import { frame, FOV } from './camera/frame'
 import { orient } from './camera/orient'
-import { applyChanges, resolveConfig, touches, type Changes, type ConfigKey } from './config/changes'
-import { DEFAULT_CONFIG, type GlobeConfig } from './config/GlobeConfig'
+import { applyChanges, EVERY_CHANGE, resolveConfig, touches, type Changes } from './config/changes'
+import type { GlobeConfig } from './config/GlobeConfig'
 import { createControls, updateControls } from './input/controls'
 import { PointerInput } from './input/PointerInput'
 import { DotLayer } from './layers/DotLayer'
 import type { Layer, LayerContext } from './layers/Layer'
 import { OceanLayer } from './layers/OceanLayer'
-import { SpotLayer } from './layers/SpotLayer'
+import { SPOT_REBUILD_KEYS, SpotLayer } from './layers/SpotLayer'
 import { createSharedUniforms } from './shaders/SharedUniforms'
-import type { Globe, GlobeOptions, GlobeSpot } from './types'
+import type { Globe, GlobeEvents, GlobeOptions, GlobeSpot } from './types'
 import { createRandom } from './util/createRandom'
 import { Tweens } from './util/Tweens'
-
-/** Every setting, as a change: what `apply` sees once on creation. */
-const ALL: Changes = new Set(Object.keys(DEFAULT_CONFIG) as ConfigKey[])
 
 /** What changes for visitors who ask for reduced motion: no spin, no twinkle, no hand-offs, spots appear without rising. */
 const STILL: Partial<GlobeConfig> = { spinSpeed: 0, twinkleSpeed: 0, swapEvery: Infinity, riseDuration: 0 }
@@ -33,6 +30,8 @@ const MAX_STEP = 0.1
  */
 export function createGlobe<T = unknown>(canvas: HTMLCanvasElement, options: GlobeOptions<T> = {}): Globe<T> {
   const { spots: initialPlaces = [], onSpotHover, onSpotClick, ...settings } = options
+  // One object for the life of the globe, so `set()` can swap callbacks in place.
+  const events: GlobeEvents<T> = { onSpotHover, onSpotClick }
   // `config` is what was asked for; `live` is what the layers draw, the same
   // but held still when the visitor prefers reduced motion.
   const config = resolveConfig(settings)
@@ -46,7 +45,7 @@ export function createGlobe<T = unknown>(canvas: HTMLCanvasElement, options: Glo
 
   const container = canvas.parentElement ?? canvas
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
-  let places: GlobeSpot<T>[] = initialPlaces
+  let places: readonly GlobeSpot<T>[] = initialPlaces
   let random = createRandom(live.seed ?? undefined)
   let elapsed = 0
   let destroyed = false
@@ -54,9 +53,6 @@ export function createGlobe<T = unknown>(canvas: HTMLCanvasElement, options: Glo
   const scene = new Scene()
   const camera = new PerspectiveCamera(FOV, 1, 1, 1000)
   camera.position.set(0, 0, 100)
-  const light = new PointLight(0xffffff, 17, 200)
-  light.position.set(-50, 0, 60)
-  scene.add(light, new HemisphereLight(0xffffff, 0xffffff, 1.5))
   // Everything that turns with the earth.
   const group = new Group()
   scene.add(group)
@@ -75,12 +71,14 @@ export function createGlobe<T = unknown>(canvas: HTMLCanvasElement, options: Glo
   const layers: Layer[] = [ocean, dots, spots]
 
   const controls = createControls(camera, canvas)
-  const pointer = new PointerInput<T>({ canvas, camera, ocean: ocean.mesh, spots, shared: ctx.shared, tweens: ctx.tweens, config: live, events: { onSpotHover, onSpotClick } })
+  const pointer = new PointerInput<T>({ canvas, camera, ocean: ocean.mesh, spots, shared: ctx.shared, tweens: ctx.tweens, config: live, events })
+  // Rebuilt spots are new objects, so a hover on an old one must end.
+  spots.onRebuild = pointer.endHover
 
   /** Brings `live` up to date with `config` and returns what changed in it. */
   const sync = (): Changes => {
     // A host drawing its own frames with `step()` has chosen its motion.
-    const still = config.autoplay && reducedMotion.matches && respectsReducedMotion(config)
+    const still = config.autoplay && reducedMotion.matches && config.respectReducedMotion
     return applyChanges(live, still ? { ...config, ...STILL } : config)
   }
 
@@ -101,10 +99,8 @@ export function createGlobe<T = unknown>(canvas: HTMLCanvasElement, options: Glo
     if (touches(changes, 'seed')) random = createRandom(live.seed ?? undefined)
     if (touches(changes, 'backgroundColor')) paintBackground()
     for (const layer of layers) layer.apply(changes)
-    if (placesChanged && !touches(changes, 'litSpots', 'dotSides', 'dotRotation', 'dotDensity', 'spotSize', 'swapEvery', 'seed')) {
-      pointer.endHover()
-      spots.rebuild()
-    }
+    // New places relight the spots, unless a setting already did.
+    if (placesChanged && !touches(changes, ...SPOT_REBUILD_KEYS)) spots.rebuild()
     if (placesChanged || touches(changes, 'centerOn', 'tilt')) orient(group, camera, live, places)
     if (touches(changes, 'zoom', 'offsetX', 'offsetY', 'maxPixelRatio')) resize()
     if (touches(changes, 'autoplay')) play()
@@ -116,7 +112,7 @@ export function createGlobe<T = unknown>(canvas: HTMLCanvasElement, options: Glo
     if (destroyed) return
     elapsed += dt
     ctx.tweens.update(dt)
-    for (const layer of layers) layer.update(dt, elapsed)
+    for (const layer of layers) layer.update?.(dt)
     pointer.update()
     controlState.interactive = pointer.interactive
     // Hold still while a spot is hovered, so it can be clicked.
@@ -188,7 +184,7 @@ export function createGlobe<T = unknown>(canvas: HTMLCanvasElement, options: Glo
   }
 
   sync()
-  apply(ALL, true)
+  apply(EVERY_CHANGE, true)
   resizeObserver.observe(container)
   intersectionObserver.observe(canvas)
   watchDensity()
@@ -201,11 +197,15 @@ export function createGlobe<T = unknown>(canvas: HTMLCanvasElement, options: Glo
   return {
     config,
     step,
-    set(changes) {
+    set(options) {
       if (destroyed) return
-      if (changes.spots) places = changes.spots
-      applyChanges(config, changes)
-      apply(sync(), !!changes.spots)
+      const { spots: newPlaces, onSpotHover, onSpotClick, ...settings } = options
+      // `in`, not truthiness: passing `undefined` removes a callback.
+      if ('onSpotHover' in options) events.onSpotHover = onSpotHover
+      if ('onSpotClick' in options) events.onSpotClick = onSpotClick
+      if (newPlaces) places = newPlaces
+      applyChanges(config, settings)
+      apply(sync(), !!newPlaces)
       drawIfPaused()
     },
     holdHover(hold) {
@@ -246,14 +246,9 @@ function createRenderer(canvas: HTMLCanvasElement): WebGLRenderer | null {
 function createBlankGlobe<T>(config: GlobeConfig): Globe<T> {
   return {
     config,
-    set: (changes) => void applyChanges(config, changes),
+    set: ({ spots: _spots, onSpotHover: _hover, onSpotClick: _click, ...settings }) => void applyChanges(config, settings),
     step() {},
     holdHover() {},
     destroy() {},
   }
-}
-
-/** False only once the config carries `respectReducedMotion: false`, so this builds with or without that setting. */
-function respectsReducedMotion(config: GlobeConfig): boolean {
-  return !('respectReducedMotion' in config && config.respectReducedMotion === false)
 }

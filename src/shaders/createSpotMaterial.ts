@@ -5,6 +5,7 @@ export type SpotUniforms = {
   u_lift: { value: number }
   u_visible: { value: number }
   u_extrusion: SharedUniforms['u_extrusion']
+  u_dotTop: SharedUniforms['u_dotTop']
   u_color: { value: Color }
 }
 
@@ -16,9 +17,10 @@ export type SpotMaterial = ShaderMaterial & { uniforms: SpotUniforms }
 const vertexShader = /* glsl */ `
   uniform float u_lift;
   uniform float u_extrusion;
+  uniform float u_dotTop;
   uniform float u_visible;
   void main() {
-    vec3 p = position + normalize(position) * (u_lift + u_extrusion * 1.3);
+    vec3 p = position + normalize(position) * (u_dotTop + u_lift + u_extrusion * 1.3);
     gl_Position = u_visible < 0.5 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * modelViewMatrix * vec4(p, 1.0);
   }
 `
@@ -38,6 +40,7 @@ export function createSpotMaterial(shared: SharedUniforms, color: Color): SpotMa
     u_lift: { value: 0 },
     u_visible: { value: 0 },
     u_extrusion: shared.u_extrusion,
+    u_dotTop: shared.u_dotTop,
     u_color: { value: color.clone() },
   }
   return new ShaderMaterial({ side: DoubleSide, uniforms, vertexShader, fragmentShader }) as SpotMaterial

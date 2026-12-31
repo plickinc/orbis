@@ -51,8 +51,8 @@
     "typecheck": "tsc --noEmit",
     "check": "npm run typecheck && npm run build",
     "lint:package": "npx --yes publint && npx --yes @arethetypeswrong/cli --pack . --profile esm-only",
-    "banner": "node scripts/render-banner.mjs",
-    "prepare": "tsup"
+    "prepare": "tsup",
+    "docs": "node scripts/settings-table.mjs"
   },
   "engines": {
     "node": ">=18"

@@ -30,6 +30,12 @@ export interface GlobeConfig {
    */
   oceanOpacity: number
   /**
+   * How much the ocean darkens toward its edge, for depth. The middle of the
+   * globe is always exactly `oceanColor`; 0 is flat. Range 0 to 1.
+   * @default 0.35
+   */
+  oceanShading: number
+  /**
    * Fill behind the globe, any CSS colour. `null` leaves the canvas transparent,
    * so the page shows through.
    * @default null
@@ -85,6 +91,29 @@ export interface GlobeConfig {
    * @default 1.2
    */
   twinkleSpeed: number
+  /**
+   * How far a dot rises off the globe as it twinkles, in globe units (the
+   * globe's radius is 24). 0 keeps dots on the surface. Range 0 to 3.
+   * @default 0
+   */
+  twinkleLift: number
+  /**
+   * How much a dot swells as it twinkles: 1 doubles it at its brightest.
+   * Range 0 to 2.
+   * @default 0
+   */
+  twinkleGrow: number
+  /**
+   * How high every dot floats above the globe, in globe units. Range 0 to 4.
+   * @default 0
+   */
+  dotLift: number
+  /**
+   * Gives each dot its own random height, up to this many globe units, for a
+   * terrain look. Range 0 to 4.
+   * @default 0
+   */
+  dotScatter: number
   /**
    * Opacity of the dots: 1 is solid, lower lets the ocean show through. Range 0 to 1.
    * @default 1
@@ -216,6 +245,12 @@ export interface GlobeConfig {
    */
   autoplay: boolean
   /**
+   * Hold still (no spin, twinkle or hand-offs) when the visitor's system asks
+   * for reduced motion. Only applies while `autoplay` is on.
+   * @default true
+   */
+  respectReducedMotion: boolean
+  /**
    * Upper limit on device pixel ratio. Lower is faster on big retina screens.
    * Range 0.25 to 4.
    * @default 2
@@ -228,6 +263,7 @@ export const DEFAULT_CONFIG: Readonly<GlobeConfig> = Object.freeze({
   showOcean: true,
   oceanColor: '#1a2744',
   oceanOpacity: 0.9,
+  oceanShading: 0.35,
   backgroundColor: null,
 
   dotsOn: 'land',
@@ -239,6 +275,10 @@ export const DEFAULT_CONFIG: Readonly<GlobeConfig> = Object.freeze({
   dotHighlight: '#4a71d3',
   twinkleAmount: 1,
   twinkleSpeed: 1.2,
+  twinkleLift: 0,
+  twinkleGrow: 0,
+  dotLift: 0,
+  dotScatter: 0,
   dotOpacity: 1,
 
   litSpots: 6,
@@ -266,5 +306,6 @@ export const DEFAULT_CONFIG: Readonly<GlobeConfig> = Object.freeze({
 
   seed: null,
   autoplay: true,
+  respectReducedMotion: true,
   maxPixelRatio: 2,
 })

@@ -6,6 +6,10 @@ export type DotUniforms = SharedUniforms & {
   u_highlight: { value: Color }
   u_twinkle: { value: number }
   u_opacity: { value: number }
+  u_lift: { value: number }
+  u_scatter: { value: number }
+  u_twinkleLift: { value: number }
+  u_twinkleGrow: { value: number }
 }
 
 export type DotMaterial = ShaderMaterial & { uniforms: DotUniforms }
@@ -20,6 +24,10 @@ const vertexShader = /* glsl */ `
   uniform vec3 u_color;
   uniform vec3 u_highlight;
   uniform float u_twinkle;
+  uniform float u_lift;
+  uniform float u_scatter;
+  uniform float u_twinkleLift;
+  uniform float u_twinkleGrow;
   attribute vec3 a_center;
   attribute float a_phase;
   attribute float a_depth;
@@ -29,9 +37,14 @@ const vertexShader = /* glsl */ `
     vec3 helper = abs(normal.y) > 0.99 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0);
     vec3 u = normalize(cross(helper, normal));
     vec3 v = cross(normal, u);
-    vec3 p = a_center + u * position.x + v * position.y;
-    p += normalize(p) * (u_extrusion * a_depth);
-    v_color = mix(u_color, u_highlight, abs(sin(u_time + a_phase)) * u_twinkle);
+    // 0 to 1 as the dot twinkles; colour, rise and swell all follow it.
+    float glow = abs(sin(u_time + a_phase));
+    float grow = 1.0 + u_twinkleGrow * glow;
+    vec3 p = a_center + (u * position.x + v * position.y) * grow;
+    // a_depth runs 0.7 to 1.3, so (a_depth - 0.7) / 0.6 is a steady 0 to 1 per dot.
+    float height = u_lift + u_scatter * (a_depth - 0.7) / 0.6 + u_twinkleLift * glow;
+    p += normalize(p) * (height + u_extrusion * a_depth);
+    v_color = mix(u_color, u_highlight, glow * u_twinkle);
     gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
   }
 `
@@ -53,6 +66,10 @@ export function createDotMaterial(shared: SharedUniforms): DotMaterial {
     u_highlight: { value: new Color() },
     u_twinkle: { value: 1 },
     u_opacity: { value: 1 },
+    u_lift: { value: 0 },
+    u_scatter: { value: 0 },
+    u_twinkleLift: { value: 0 },
+    u_twinkleGrow: { value: 0 },
   }
   // Both faces, so the far side's dots show through a see-through ocean.
   return new ShaderMaterial({ side: DoubleSide, uniforms, vertexShader, fragmentShader }) as DotMaterial

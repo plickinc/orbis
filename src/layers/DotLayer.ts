@@ -1,20 +1,22 @@
-import { BufferGeometry, Mesh } from 'three'
+import { InstancedBufferGeometry, Mesh } from 'three'
 import { touches, type Changes, type ConfigKey } from '../config/changes'
-import { dotFieldGeometry } from '../geometry/dots'
+import { dotFieldGeometry, reshapeDotField, type DotShape } from '../geometry/dots'
 import { createDotMaterial, type DotMaterial } from '../shaders/createDotMaterial'
 import { exactColor } from '../util/exactColor'
 import type { Layer, LayerContext } from './Layer'
 
-/** Settings that change where dots are or what they look like, so the field is rebuilt. */
-const GEOMETRY_KEYS: readonly ConfigKey[] = ['dotsOn', 'dotSides', 'dotRotation', 'dotSize', 'dotDensity', 'seed']
+/** Settings that move dots or re-roll their twinkle, so the field is rebuilt. */
+const PLACEMENT_KEYS: readonly ConfigKey[] = ['dotsOn', 'dotDensity', 'seed']
+/** Settings that only change each dot's outline, so the field keeps its dots and is reshaped. */
+const SHAPE_KEYS: readonly ConfigKey[] = ['dotSides', 'dotRotation', 'dotSize']
 
 /** The dot field: land, sea, both or none, as one mesh and one draw call. */
 export class DotLayer implements Layer {
-  readonly mesh: Mesh<BufferGeometry, DotMaterial>
+  readonly mesh: Mesh<InstancedBufferGeometry, DotMaterial>
 
   constructor(private readonly ctx: LayerContext) {
     // Empty until the first `apply`, which builds the field once with the final seed.
-    this.mesh = new Mesh(new BufferGeometry(), createDotMaterial(ctx.shared))
+    this.mesh = new Mesh(new InstancedBufferGeometry(), createDotMaterial(ctx.shared))
     ctx.group.add(this.mesh)
   }
 
@@ -22,13 +24,25 @@ export class DotLayer implements Layer {
     const { config } = this.ctx
     const { material } = this.mesh
     const { uniforms } = material
-    if (touches(changes, ...GEOMETRY_KEYS)) {
+    if (touches(changes, ...PLACEMENT_KEYS)) {
       this.mesh.geometry.dispose()
       this.mesh.geometry = this.build()
+    } else if (touches(changes, ...SHAPE_KEYS)) {
+      // A size or sides slider stays smooth: same dots, same twinkle, new outline.
+      const old = this.mesh.geometry
+      this.mesh.geometry = reshapeDotField(old, this.shape())
+      old.dispose()
     }
     if (touches(changes, 'dotColor')) exactColor(config.dotColor, uniforms.u_color.value)
     if (touches(changes, 'dotHighlight')) exactColor(config.dotHighlight, uniforms.u_highlight.value)
     if (touches(changes, 'twinkleAmount')) uniforms.u_twinkle.value = config.twinkleAmount
+    if (touches(changes, 'twinkleGrow')) uniforms.u_twinkleGrow.value = config.twinkleGrow
+    if (touches(changes, 'dotLift', 'dotScatter', 'twinkleLift')) {
+      uniforms.u_lift.value = config.dotLift
+      uniforms.u_scatter.value = config.dotScatter
+      uniforms.u_twinkleLift.value = config.twinkleLift
+      this.ctx.shared.u_dotTop.value = config.dotLift + config.dotScatter + config.twinkleLift
+    }
     if (touches(changes, 'dotOpacity')) {
       uniforms.u_opacity.value = config.dotOpacity
       const transparent = config.dotOpacity < 1
@@ -41,7 +55,9 @@ export class DotLayer implements Layer {
   }
 
   update(dt: number): void {
-    this.ctx.shared.u_time.value += dt * this.ctx.config.twinkleSpeed
+    // abs(sin) repeats every pi, so wrapping is seamless and the clock never loses precision.
+    const time = this.ctx.shared.u_time
+    time.value = (time.value + dt * this.ctx.config.twinkleSpeed) % Math.PI
   }
 
   dispose(): void {
@@ -50,9 +66,13 @@ export class DotLayer implements Layer {
     this.mesh.material.dispose()
   }
 
-  private build(): BufferGeometry {
+  private shape(): DotShape {
     const { config } = this.ctx
-    const shape = { sides: config.dotSides, rotation: config.dotRotation, size: config.dotSize }
-    return dotFieldGeometry(config.dotsOn, shape, config.dotDensity, this.ctx.random())
+    return { sides: config.dotSides, rotation: config.dotRotation, size: config.dotSize }
+  }
+
+  private build(): InstancedBufferGeometry {
+    const { config } = this.ctx
+    return dotFieldGeometry(config.dotsOn, this.shape(), config.dotDensity, this.ctx.random())
   }
 }
